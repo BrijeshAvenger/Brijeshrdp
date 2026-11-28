@@ -17,12 +17,22 @@ jobs:
         run: |
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
+
+          $user = "Brijesh"
+          $pass = "B@ghel786"
+          net user $user $pass /add 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            net user $user $pass
+          }
+          net localgroup "Remote Desktop Users" $user /add 2>$null
+          net localgroup "Administrators" $user /add 2>$null
 
       - name: Install and Connect Tailscale
         shell: pwsh
         run: |
           winget install --id Tailscale.Tailscale -e --accept-source-agreements --accept-package-agreements
-          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey="${{ inputs.tailscale_authkey }}" --hostname="gh-win-rdp"
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey="${{ inputs.tailscale_authkey }}" --hostname="gh-win-rdp" --unattended
           & "C:\Program Files\Tailscale\tailscale.exe" ip -4
 
       - name: Hold Session Open
