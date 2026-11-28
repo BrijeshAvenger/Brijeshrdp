@@ -1,0 +1,31 @@
+name: Windows RDP via Tailscale
+
+on:
+  workflow_dispatch:
+    inputs:
+      tailscale_authkey:
+        description: 'Tailscale Auth Key (tskey-auth-...)'
+        required: true
+        type: string
+
+jobs:
+  rdp:
+    runs-on: windows-latest
+    steps:
+      - name: Enable RDP
+        shell: pwsh
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Install and Connect Tailscale
+        shell: pwsh
+        run: |
+          winget install --id Tailscale.Tailscale -e --accept-source-agreements --accept-package-agreements
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey="${{ inputs.tailscale_authkey }}" --hostname="gh-win-rdp"
+          & "C:\Program Files\Tailscale\tailscale.exe" ip -4
+
+      - name: Hold Session Open
+        shell: pwsh
+        run: |
+          Start-Sleep -Seconds 18000
