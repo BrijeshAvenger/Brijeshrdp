@@ -23,9 +23,17 @@ jobs:
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
-          net user runneradmin "Password123!" /add
-          net localgroup "Remote Desktop Users" runneradmin /add
-          net localgroup "Administrators" runneradmin /add
+
+          $user = "runneradmin"
+          $pass = "Password123!"
+          net user $user $pass 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            net user $user $pass /add
+          }
+
+          net localgroup "Remote Desktop Users" $user /add 2>$null
+          net localgroup "Administrators" $user /add 2>$null
+          exit 0
 
       - name: Install and Connect Tailscale
         shell: pwsh
