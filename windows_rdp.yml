@@ -1,14 +1,17 @@
-name: win 11
+name: Windows RDP via Tailscale
 
 on:
   workflow_dispatch:
 
 jobs:
-  secure-rdp:
+  rdp:
     runs-on: windows-2022
     timeout-minutes: 300
     steps:
-      - name: Configure Core RDP Settings
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Configure RDP and Firewall
         shell: powershell
         run: |
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0 -Force
@@ -22,21 +25,19 @@ jobs:
         run: |
           $username = "RDP"
           $password = "TechZoner@001"
-          $securePass = ConvertTo-SecureString $password -AsPlainText -Force
+          $secPass = ConvertTo-SecureString $password -AsPlainText -Force
           if (-not (Get-LocalUser -Name $username -ErrorAction SilentlyContinue)) {
-            New-LocalUser -Name $username -Password $securePass -AccountNeverExpires
+            New-LocalUser -Name $username -Password $secPass -AccountNeverExpires
           }
           Add-LocalGroupMember -Group "Administrators" -Member $username
           Add-LocalGroupMember -Group "Remote Desktop Users" -Member $username
-          Write-Host "RDP_USER=$username"
-          Write-Host "RDP_PASS=$password"
 
       - name: Install Tailscale
         shell: powershell
         run: |
           winget install --id Tailscale.Tailscale -e --silent --accept-source-agreements --accept-package-agreements
 
-      - name: Establish Tailscale Connection
+      - name: Connect Tailscale and Print RDP Details
         shell: powershell
         env:
           TS_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
